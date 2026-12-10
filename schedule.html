@@ -197,16 +197,13 @@
         <div class="form-group">
           <label>レクチャー希望日 <span class="req">*</span></label>
           <input type="text" id="dateSelect" placeholder="日付を選択してください" readonly required>
-          <span class="note">※12/14(月)以降の月・水・金（明日以降）から選択できます</span>
+          <span class="note">※12/14(月)〜1/13(水)の月・水・金（明日以降）から選択できます</span>
         </div>
 
         <div class="form-group">
           <label>希望時間帯 <span class="req">*</span></label>
           <select id="timeSelect" required>
-            <option value="" disabled selected>時間帯を選択してください</option>
-            <option value="12:00〜">12:00〜</option>
-            <option value="15:00〜">15:00〜</option>
-            <option value="18:00〜">18:00〜</option>
+            <option value="" disabled selected>先に希望日を選択してください</option>
           </select>
         </div>
 
@@ -225,29 +222,76 @@
 
   <script>
     // ▼ 今のLIFF IDとGAS URLに書き換えてください
-    const LIFF_ID = "ここにLIFF IDを入れる";
-    const GAS_URL = "ここにGASのURL（/execで終わるもの）を入れる";
+    const LIFF_ID = "2013098232-z5aXqKtd";
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbxSk-tAgmdGIwqStWHIn3NQQuPQO2zSBx3CjYe8eFBZeiM-45TcOqk4VTyoMSPY-SmXww/exec";
 
     let currentProfile = { userId: "取得不可", displayName: "取得不可" };
 
+    // ★ 選んだ日付に応じて時間帯の選択肢を自動で切り替える
+    function updateTimeOptions(selectedDate) {
+      const timeSelect = document.getElementById("timeSelect");
+      const allSlots = ["12:00〜", "15:00〜", "18:00〜"];
+
+      const y = selectedDate.getFullYear();
+      const m = String(selectedDate.getMonth() + 1).padStart(2, '0');
+      const d = String(selectedDate.getDate()).padStart(2, '0');
+      const dateStr = `${y}/${m}/${d}`;
+      const dayOfWeek = selectedDate.getDay(); // 1:月曜, 3:水曜
+
+      const availableSlots = allSlots.filter(slot => {
+        // 毎週月曜日の15:00〜はNG
+        if (dayOfWeek === 1 && slot === "15:00〜") return false;
+        // 12/21(月)と1/4(月)の18:00〜はNG
+        if ((dateStr === "2026/12/21" || dateStr === "2027/01/04") && slot === "18:00〜") return false;
+        // 12/23以降の水曜日の15:00〜はNG
+        if (dateStr >= "2026/12/23" && dayOfWeek === 3 && slot === "15:00〜") return false;
+        return true;
+      });
+
+      timeSelect.innerHTML = '<option value="" disabled selected>時間帯を選択してください</option>';
+      availableSlots.forEach(slot => {
+        const opt = document.createElement("option");
+        opt.value = slot;
+        opt.textContent = slot;
+        timeSelect.appendChild(opt);
+      });
+    }
+
     document.addEventListener("DOMContentLoaded", function() {
       const baseStartDate = new Date(2026, 11, 14); // 2026年12月14日
+      const maxEndDate = new Date(2027, 0, 13);     // 2027年1月13日
       const tomorrow = new Date();
       tomorrow.setHours(0, 0, 0, 0);
       tomorrow.setDate(tomorrow.getDate() + 1);
 
       const minSelectableDate = tomorrow > baseStartDate ? tomorrow : baseStartDate;
+      const ngDates = ["2026/12/30", "2027/01/01"]; // ★ NG日
 
       flatpickr("#dateSelect", {
         locale: "ja",
         minDate: minSelectableDate,
+        maxDate: maxEndDate,
         dateFormat: "Y/m/d",
         disable: [
           function(date) {
             const day = date.getDay();
-            return !(day === 1 || day === 3 || day === 5);
+            // 月(1)・水(3)・金(5) 以外は不可
+            if (!(day === 1 || day === 3 || day === 5)) return true;
+
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            const formatted = `${y}/${m}/${d}`;
+
+            // NG日は不可
+            return ngDates.includes(formatted);
           }
-        ]
+        ],
+        onChange: function(selectedDates) {
+          if (selectedDates.length > 0) {
+            updateTimeOptions(selectedDates[0]);
+          }
+        }
       });
 
       liff.init({ liffId: LIFF_ID })
@@ -307,7 +351,7 @@
         userId: currentProfile.userId,
         displayName: currentProfile.displayName,
         mixchannelId: mixchannelId,
-        lectureSchedule: "" // 下のトーク送信でE列に書き込まれる
+        lectureSchedule: ""
       };
 
       try {
