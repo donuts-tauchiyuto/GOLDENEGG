@@ -70,7 +70,6 @@
       margin-top: 6px;
     }
 
-    /* 完了画面のスタイル */
     .already-submitted { display: none; text-align: center; padding: 24px 10px; }
     .already-submitted h2 { color: var(--gold-light); font-size: 1.2rem; margin-bottom: 16px; }
     .already-submitted p { color: var(--text-sub); font-size: 0.95rem; line-height: 1.7; font-weight: 500; }
@@ -135,9 +134,6 @@
     }
     select option { background: #1c1c22; color: #ffffff; }
 
-    /* レクチャー日程枠（初期は非表示） */
-    #scheduleArea { display: none; }
-
     .submit-btn {
       width: 100%;
       padding: 16px;
@@ -159,7 +155,6 @@
       cursor: not-allowed;
     }
 
-    /* Flatpickr ゴールドカスタマイズ */
     .flatpickr-day.selected, .flatpickr-day.selected:hover {
       background: var(--gold-main) !important;
       border-color: var(--gold-main) !important;
@@ -167,7 +162,6 @@
       font-weight: 900;
     }
 
-    /* モーダル */
     .custom-modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); z-index: 1000; justify-content: center; align-items: center; }
     .custom-modal { background: #1c1c22; border: 1px solid var(--border-gold); width: 85%; max-width: 350px; border-radius: 16px; padding: 24px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
     .custom-modal h3 { color: var(--gold-light); margin-bottom: 12px; font-size: 1.15rem; }
@@ -183,13 +177,11 @@
       <div class="header-sub">エントリー・レクチャー登録</div>
     </div>
 
-    <!-- すでに回答済みの場合に出す画面 -->
     <div id="alreadySubmitted" class="already-submitted">
       <h2>✅ 登録は完了しています</h2>
       <p>内容や日時の変更をご希望の場合は、<br>トークルームのメッセージにて<br>直接担当者へご連絡ください。</p>
     </div>
 
-    <!-- フォーム全体 -->
     <div id="formContainer">
       <div class="profile-box">
         <img id="profileImage" src="https://via.placeholder.com/48" alt="Profile">
@@ -203,31 +195,19 @@
         </div>
 
         <div class="form-group">
-          <label>レクチャー希望の有無 <span class="req">*</span></label>
-          <select id="wantLecture" required onchange="toggleSchedule()">
-            <option value="" disabled selected>選択してください</option>
-            <option value="希望する">希望する</option>
-            <option value="希望しない">希望しない</option>
-          </select>
+          <label>レクチャー希望日 <span class="req">*</span></label>
+          <input type="text" id="dateSelect" placeholder="日付を選択してください" readonly required>
+          <span class="note">※12/14(月)以降の月・水・金（明日以降）から選択できます</span>
         </div>
 
-        <!-- 「希望する」を選んだ時だけ表示されるエリア -->
-        <div id="scheduleArea">
-          <div class="form-group">
-            <label>レクチャー希望日 <span class="req">*</span></label>
-            <input type="text" id="dateSelect" placeholder="日付を選択してください" readonly>
-            <span class="note">※12/14(月)以降の月・水・金（明日以降）から選択できます</span>
-          </div>
-
-          <div class="form-group">
-            <label>希望時間帯 <span class="req">*</span></label>
-            <select id="timeSelect">
-              <option value="" disabled selected>時間帯を選択してください</option>
-              <option value="12:00〜">12:00〜</option>
-              <option value="15:00〜">15:00〜</option>
-              <option value="18:00〜">18:00〜</option>
-            </select>
-          </div>
+        <div class="form-group">
+          <label>希望時間帯 <span class="req">*</span></label>
+          <select id="timeSelect" required>
+            <option value="" disabled selected>時間帯を選択してください</option>
+            <option value="12:00〜">12:00〜</option>
+            <option value="15:00〜">15:00〜</option>
+            <option value="18:00〜">18:00〜</option>
+          </select>
         </div>
 
         <button type="button" class="submit-btn" id="submitBtn" onclick="submitEntry()">この内容で送信する</button>
@@ -244,35 +224,14 @@
   </div>
 
   <script>
-    // ▼ 新しい企画のLIFF IDとGAS URLに書き換えてください
-    const LIFF_ID = "2013098232-z5aXqKtd";
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbxSk-tAgmdGIwqStWHIn3NQQuPQO2zSBx3CjYe8eFBZeiM-45TcOqk4VTyoMSPY-SmXww/exec";
+    // ▼ 今のLIFF IDとGAS URLに書き換えてください
+    const LIFF_ID = "ここにLIFF IDを入れる";
+    const GAS_URL = "ここにGASのURL（/execで終わるもの）を入れる";
 
     let currentProfile = { userId: "取得不可", displayName: "取得不可" };
 
-    // 「希望する」の時だけ日付・時間帯を表示＆必須にする
-    function toggleSchedule() {
-      const want = document.getElementById("wantLecture").value;
-      const area = document.getElementById("scheduleArea");
-      const dateInput = document.getElementById("dateSelect");
-      const timeSelect = document.getElementById("timeSelect");
-
-      if (want === "希望する") {
-        area.style.display = "block";
-        dateInput.required = true;
-        timeSelect.required = true;
-      } else {
-        area.style.display = "none";
-        dateInput.required = false;
-        timeSelect.required = false;
-        dateInput.value = "";
-        timeSelect.value = "";
-      }
-    }
-
     document.addEventListener("DOMContentLoaded", function() {
-      // ★ 12/14(月)以降 かつ 回答日の明日以降 のうち遅い方を開始日に設定
-      const baseStartDate = new Date(2026, 11, 14); // 2026年12月14日 (月は0始まりなので11)
+      const baseStartDate = new Date(2026, 11, 14); // 2026年12月14日
       const tomorrow = new Date();
       tomorrow.setHours(0, 0, 0, 0);
       tomorrow.setDate(tomorrow.getDate() + 1);
@@ -285,7 +244,6 @@
         dateFormat: "Y/m/d",
         disable: [
           function(date) {
-            // 月曜(1)・水曜(3)・金曜(5) 以外は選択不可
             const day = date.getDay();
             return !(day === 1 || day === 3 || day === 5);
           }
@@ -304,7 +262,6 @@
               document.getElementById("profileImage").src = profile.pictureUrl || "https://via.placeholder.com/48";
               document.getElementById("profileName").innerText = profile.displayName + " さんとしてログイン中";
 
-              // 重複チェック
               fetch(`${GAS_URL}?userId=${encodeURIComponent(profile.userId)}`)
                 .then(res => res.json())
                 .then(data => {
@@ -334,12 +291,10 @@
       if (!form.checkValidity()) { form.reportValidity(); return; }
 
       const mixchannelId = document.getElementById("mixchannelId").value.trim();
-      const wantLecture = document.getElementById("wantLecture").value;
       const dateVal = document.getElementById("dateSelect").value;
       const timeVal = document.getElementById("timeSelect").value;
 
-      // readonlyのinputはブラウザ標準チェックが効かない場合があるため手動チェック
-      if (wantLecture === "希望する" && !dateVal) {
+      if (!dateVal) {
         showModal("入力エラー", "レクチャー希望日を選択してください。");
         return;
       }
@@ -348,13 +303,11 @@
       btn.disabled = true;
       btn.innerText = "送信中...";
 
-      // ① GASへエントリー情報を保存
       const payload = {
         userId: currentProfile.userId,
         displayName: currentProfile.displayName,
         mixchannelId: mixchannelId,
-        wantLecture: wantLecture,
-        lectureSchedule: "" // 希望時は下のトーク送信でF列に書き込まれる
+        lectureSchedule: "" // 下のトーク送信でE列に書き込まれる
       };
 
       try {
@@ -368,11 +321,7 @@
         console.error("GAS送信エラー", e);
       }
 
-      // ② LINEトークルームへ送信するテキストを作成
-      let messageText = "エントリー回答しました！";
-      if (wantLecture === "希望する" && dateVal && timeVal) {
-        messageText = `【レクチャー日程のご連絡】\n希望日：${dateVal}\n時間帯：${timeVal}`;
-      }
+      const messageText = `【レクチャー日程のご連絡】\n希望日：${dateVal}\n時間帯：${timeVal}`;
 
       if (liff.isInClient()) {
         liff.sendMessages([{ type: 'text', text: messageText }])
@@ -383,7 +332,7 @@
             btn.innerText = "この内容で送信する";
           });
       } else {
-        showModal("ブラウザで開かれています", `テスト環境のためチャット送信はスキップされました。<br><br>【送信内容】<br>ミクチャID：${mixchannelId}<br>レクチャー：${wantLecture}<br>${dateVal} ${timeVal}`);
+        showModal("ブラウザで開かれています", `テスト環境のためチャット送信はスキップされました。<br><br>【送信内容】<br>ミクチャID：${mixchannelId}<br>${dateVal} ${timeVal}`);
         btn.disabled = false;
         btn.innerText = "この内容で送信する";
       }
